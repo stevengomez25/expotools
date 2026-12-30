@@ -49,7 +49,7 @@ export class Reminders {
       .trimEnd();
 
     const withoutKeywordPhrase = withoutMarker.replace(
-      /\bplease\s+(?:send\s+\d+\s+drivers?|send\s+a\s+SUV\s+or\s+van)\b[^\r\n]*/gi,
+      /\bplease\s+(?:send\s+\d+\s+drivers?|send\s+a\s+large\s+SUV\s+or\s+van)\b[^\r\n]*/gi,
       '',
     );
 
@@ -131,16 +131,23 @@ export class Reminders {
     this.items.set(cards);
   }
 
+  private extractOrderNumber(body: string): string {
+    const firstPart = body.split(' - ')[0]?.trim();
+    return firstPart || 'ordernumber';
+  }
+
   buildCardText(item: ReminderCardItem): string {
-    const base =
-      'Hello drivername! This is Steven from Expedite! I wanted to confirm a few details about your order #ordernumber.';
+    const orderNumber = this.extractOrderNumber(item.body);
+    const base = `Hello drivername! This is Steven from Expedite! I wanted to confirm a few details about your order #${orderNumber}.`;
 
     let prefix = base;
     if (item.splitMode === 'once') {
-      prefix = `${base} This is a split order between you and another driver. Please wait for the other driver to arrive and do not attempt to complete the order by yourself.`;
+      prefix = `${base} This is a split order between you and another driver. Please wait for the other driver to arrive and do not attempt to complete the whole order by yourself.`;
     } else if (item.splitMode === 'more') {
       const count = Math.max(3, Math.trunc(item.extraDrivers || 3));
-      prefix = `${base} This is a split order between you and ${count} other drivers. Please wait for the other drivers to arrive before starting and do not attempt to complete the order by yourself.`;
+      prefix = `${base} This is a split order between you and ${count} other drivers. Please wait for the other drivers to arrive before starting and do not attempt to complete the whole order by yourself.`;
+    } else {
+      prefix = `${base} This is a large order, so please make sure to get there on time and let us know if you have any issues.`;
     }
 
     return `${prefix}\n${item.body}`;
@@ -199,14 +206,14 @@ export class Reminders {
 
     const base =
       'Hello drivername! This is Steven from Expedite! I wanted to confirm a few details about your order #ordernumber.';
-    const oncePrefix = `${base} This is a split order between you and another driver. Please wait for the other driver to arrive and do not attempt to complete the order by yourself.`;
+    const oncePrefix = `${base} This is a split order between you and another driver. Please wait for the other driver to arrive and do not attempt to complete the whole order by yourself.`;
 
     this.items.update((current) =>
       current.map((card) => {
         if (card.id !== id) {
           return card;
         }
-        const morePrefix = `${base} This is a split order between you and ${Math.max(3, card.extraDrivers)} other drivers. Please wait for the other drivers to arrive before starting and do not attempt to complete the order by yourself.`;
+        const morePrefix = `${base} This is a split order between you and ${Math.max(3, card.extraDrivers)} other drivers. Please wait for the other drivers to arrive before starting and do not attempt to complete the whole order by yourself.`;
 
         let strippedBody = updated;
         for (const p of [morePrefix, oncePrefix, base]) {
